@@ -8,9 +8,7 @@ class PhotoProvider extends ChangeNotifier {
 
   // Get photos for a specific trip
   List<Photo> getPhotosForTrip(String tripId) {
-    return _photos
-        .where((photo) => photo.tripId == tripId)
-        .toList()
+    return _photos.where((photo) => photo.tripId == tripId).toList()
       ..sort((a, b) => b.capturedDate.compareTo(a.capturedDate));
   }
 
@@ -70,4 +68,5 @@ class PhotoProvider extends ChangeNotifier {
     return _photos.where((photo) => photo.tripId == tripId).length;
   }
 }
+
 

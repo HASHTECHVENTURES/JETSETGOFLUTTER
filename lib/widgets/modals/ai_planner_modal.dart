@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import '../../theme/app_theme.dart';
 import '../../services/ai_service.dart';
+import '../../providers/trip_provider.dart';
+import '../../models/itinerary_item.dart';
+import '../../models/trip.dart';
 
 class AIPlannerModal extends StatefulWidget {
-  const AIPlannerModal({super.key});
+  final String? tripId;
+  
+  const AIPlannerModal({super.key, this.tripId});
 
   @override
   State<AIPlannerModal> createState() => _AIPlannerModalState();
@@ -13,6 +19,7 @@ class AIPlannerModal extends StatefulWidget {
 class _AIPlannerModalState extends State<AIPlannerModal> {
   final _formKey = GlobalKey<FormState>();
   final _destinationController = TextEditingController();
+  final _companionsController = TextEditingController();
   String _duration = '3';
   String _travelStyle = 'balanced';
   String _budget = 'medium';
@@ -34,6 +41,7 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
   @override
   void dispose() {
     _destinationController.dispose();
+    _companionsController.dispose();
     super.dispose();
   }
 
@@ -53,6 +61,7 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
         travelStyle: _travelStyle,
         budget: _budget,
         interests: _selectedInterests,
+        companions: _companionsController.text,
       );
 
       setState(() {
@@ -63,7 +72,7 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
       setState(() {
         _loading = false;
       });
-      
+
       if (mounted) {
         // Show detailed error to help debug
         final errorMessage = e.toString().replaceAll('Exception: ', '');
@@ -97,6 +106,113 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
     }
   }
 
+  Future<void> _saveItinerary() async {
+    if (_itinerary == null) return;
+
+    setState(() => _loading = true);
+
+    final provider = Provider.of<TripProvider>(context, listen: false);
+    String targetTripId = widget.tripId ?? '';
+    DateTime startDate = DateTime.now();
+
+    if (targetTripId.isEmpty) {
+      // Create a new trip if none exists
+      final days = int.tryParse(_duration) ?? 3;
+      final newTrip = Trip(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        name: 'Trip to ${_destinationController.text}',
+        destination: _destinationController.text,
+        startDate: DateTime.now().add(const Duration(days: 1)),
+        endDate: DateTime.now().add(Duration(days: 1 + days)),
+      );
+      provider.addTrip(newTrip);
+      targetTripId = newTrip.id;
+      startDate = newTrip.startDate;
+    } else {
+      final trip = provider.getTripById(targetTripId);
+      startDate = trip.startDate;
+    }
+
+    // Simple parsing logic
+    final lines = _itinerary!.split('\n');
+    int currentDay = 1;
+    
+    for (int i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      final trimmed = line.trim();
+      if (trimmed.isEmpty) continue;
+
+      // Detect Day
+      if (trimmed.toLowerCase().contains('day ')) {
+        final dayMatch = RegExp(r'Day\s+(\d+)', caseSensitive: false).firstMatch(trimmed);
+        if (dayMatch != null) {
+          currentDay = int.tryParse(dayMatch.group(1)!) ?? currentDay;
+          continue;
+        }
+      }
+
+      // Detect Item (bullet point or numbered list)
+      if (trimmed.startsWith('* ') || trimmed.startsWith('- ') || RegExp(r'^\d+\.\s').hasMatch(trimmed)) {
+        String content = trimmed.replaceAll(RegExp(r'^[*-\d\.]+\s+'), '');
+        
+        // Extract time if present
+        String? time;
+        final timeMatch = RegExp(r'(\d{1,2}(?::\d{2})?\s*(?:AM|PM|am|pm))').firstMatch(content);
+        if (timeMatch != null) {
+          time = timeMatch.group(1);
+        }
+
+        // Determine category
+        String category = 'Activity';
+        String type = 'activity';
+        final lowerContent = content.toLowerCase();
+        
+        if (lowerContent.contains('hotel') || lowerContent.contains('check-in')) {
+          category = 'Lodging';
+          type = 'hotel';
+        } else if (lowerContent.contains('flight') || lowerContent.contains('airport')) {
+          category = 'Flights';
+          type = 'flight';
+        } else if (lowerContent.contains('dinner') || lowerContent.contains('lunch') || lowerContent.contains('breakfast') || lowerContent.contains('eat')) {
+          category = 'Dining';
+          type = 'food';
+        } else if (lowerContent.contains('train') || lowerContent.contains('taxi') || lowerContent.contains('uber') || lowerContent.contains('bus')) {
+          category = 'Transport';
+          type = 'transport';
+        }
+
+        // Set time for sorting if found
+        DateTime itemDateTime = startDate.add(Duration(days: (currentDay - 1).clamp(0, 30)));
+        if (time != null) {
+           // Try to parse time to adjust hours/minutes if needed, otherwise just stick to day
+           // For simplicity, we keep date as is, time string handles display
+        }
+
+        final item = ItineraryItem(
+          id: DateTime.now().millisecondsSinceEpoch.toString() + i.toString(),
+          tripId: targetTripId,
+          title: content,
+          dateTime: itemDateTime,
+          category: category,
+          time: time,
+          type: type,
+          description: 'Generated by AI',
+        );
+
+        provider.addItineraryItem(item);
+      }
+    }
+
+    setState(() => _loading = false);
+    
+    if (mounted) {
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Itinerary saved successfully!')),
+      );
+    }
+  }
+
   void _toggleInterest(String interest) {
     setState(() {
       if (_selectedInterests.contains(interest)) {
@@ -110,15 +226,15 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
   Widget _buildFormattedItinerary(String text) {
     final lines = text.split('\n');
     final widgets = <Widget>[];
-    
+
     for (int i = 0; i < lines.length; i++) {
       final line = lines[i].trim();
-      
+
       if (line.isEmpty) {
         widgets.add(const SizedBox(height: 12));
         continue;
       }
-      
+
       // Headers
       if (line.startsWith('### ')) {
         widgets.add(
@@ -181,7 +297,9 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('• ', style: TextStyle(fontSize: 16, color: AppTheme.primaryPurple)),
+                const Text('• ',
+                    style:
+                        TextStyle(fontSize: 16, color: AppTheme.primaryPurple)),
                 Expanded(
                   child: _buildFormattedText(content),
                 ),
@@ -227,7 +345,7 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
         );
       }
     }
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: widgets,
@@ -239,7 +357,7 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
     final boldRegex = RegExp(r'\*\*(.+?)\*\*');
     final parts = <TextSpan>[];
     int lastIndex = 0;
-    
+
     for (final match in boldRegex.allMatches(text)) {
       // Add text before bold
       if (match.start > lastIndex) {
@@ -252,7 +370,7 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
           ),
         ));
       }
-      
+
       // Add bold text
       parts.add(TextSpan(
         text: match.group(1),
@@ -263,10 +381,10 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
           height: 1.6,
         ),
       ));
-      
+
       lastIndex = match.end;
     }
-    
+
     // Add remaining text
     if (lastIndex < text.length) {
       parts.add(TextSpan(
@@ -278,7 +396,7 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
         ),
       ));
     }
-    
+
     // If no bold text found, return simple text
     if (parts.isEmpty) {
       return Text(
@@ -290,7 +408,7 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
         ),
       );
     }
-    
+
     return RichText(
       text: TextSpan(children: parts),
     );
@@ -410,7 +528,7 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: _saveItinerary,
                   child: const Text('Save to Trip'),
                 ),
               ),
@@ -420,7 +538,8 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
                   onPressed: () {
                     // Copy to clipboard
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Itinerary copied to clipboard')),
+                      const SnackBar(
+                          content: Text('Itinerary copied to clipboard')),
                     );
                   },
                   style: ElevatedButton.styleFrom(
@@ -457,9 +576,18 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
             },
           ),
           const SizedBox(height: 20),
+          TextFormField(
+            controller: _companionsController,
+            decoration: const InputDecoration(
+              labelText: 'Who are you traveling with? (Optional)',
+              hintText: 'e.g., 2 friends, partner, family of 4',
+            ),
+          ),
+          const SizedBox(height: 20),
           DropdownButtonFormField<String>(
             initialValue: _duration,
-            decoration: const InputDecoration(labelText: 'Trip Duration (days)'),
+            decoration:
+                const InputDecoration(labelText: 'Trip Duration (days)'),
             items: ['1', '2', '3', '5', '7', '10', '14']
                 .map((d) => DropdownMenuItem(value: d, child: Text('$d days')))
                 .toList(),
@@ -469,16 +597,12 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
           DropdownButtonFormField<String>(
             initialValue: _travelStyle,
             decoration: const InputDecoration(labelText: 'Travel Style'),
-            items: [
-              'relaxed',
-              'balanced',
-              'adventure',
-              'luxury',
-              'budget'
-            ].map((style) => DropdownMenuItem(
-                  value: style,
-                  child: Text(style[0].toUpperCase() + style.substring(1)),
-                )).toList(),
+            items: ['relaxed', 'balanced', 'adventure', 'luxury', 'budget']
+                .map((style) => DropdownMenuItem(
+                      value: style,
+                      child: Text(style[0].toUpperCase() + style.substring(1)),
+                    ))
+                .toList(),
             onChanged: (value) => setState(() => _travelStyle = value!),
           ),
           const SizedBox(height: 20),
@@ -544,6 +668,3 @@ class _AIPlannerModalState extends State<AIPlannerModal> {
     );
   }
 }
-
-
-

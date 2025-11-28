@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
+import 'dashboard_page.dart';
 
 class MemoryMapPage extends StatelessWidget {
   const MemoryMapPage({super.key});
@@ -11,7 +11,15 @@ class MemoryMapPage extends StatelessWidget {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            final dashboardState =
+                context.findAncestorStateOfType<DashboardPageState>();
+            if (dashboardState != null) {
+              dashboardState.switchToTab(0);
+            } else {
+              Navigator.of(context).pop();
+            }
+          },
         ),
         title: const Text('Memory Map'),
       ),
@@ -20,30 +28,14 @@ class MemoryMapPage extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.map,
-              size: 120,
-              color: AppTheme.textSecondary.withOpacity(0.5),
+              Icons.map_outlined,
+              size: 80,
+              color: AppTheme.textSecondary.withValues(alpha: 0.5),
             ),
-            const SizedBox(height: 24),
-            Text(
-              'Memory Map',
-              style: GoogleFonts.inter(
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40),
-              child: Text(
-                'Your travel memories will be displayed on an interactive map',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  color: AppTheme.textSecondary,
-                ),
-              ),
+            const SizedBox(height: 20),
+            const Text(
+              'Memory Map Feature Coming Soon!',
+              style: TextStyle(fontSize: 18, color: AppTheme.textSecondary),
             ),
           ],
         ),
@@ -51,6 +43,3 @@ class MemoryMapPage extends StatelessWidget {
     );
   }
 }
-
-
-

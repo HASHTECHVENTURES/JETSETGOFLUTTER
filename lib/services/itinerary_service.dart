@@ -12,33 +12,31 @@ class ItineraryService {
   }
 
   /// Filters itinerary items by trip
-  static List<ItineraryItem> getItineraryForTrip(
-    List<ItineraryItem> items,
-    String tripId,
-  ) {
-    return items.where((item) => item.tripId == tripId).toList()
-      ..sort((a, b) {
-        // Sort by date, then by time if available
-        final dateCompare = a.date.compareTo(b.date);
-        if (dateCompare != 0) return dateCompare;
-        if (a.time != null && b.time != null) {
-          return a.time!.compareTo(b.time!);
-        }
-        return 0;
-      });
+  static List<ItineraryItem> getItineraryForTrip(String tripId) {
+    // This is mock data
+    return _mockItinerary.where((item) => item.tripId == tripId).toList();
+  }
+
+  void addItineraryItem(ItineraryItem item) {
+    _mockItinerary.add(item);
   }
 
   /// Groups itinerary items by date
-  static Map<DateTime, List<ItineraryItem>> groupByDate(
-    List<ItineraryItem> items,
-  ) {
+  static Map<DateTime, List<ItineraryItem>> groupItineraryByDate(
+      List<ItineraryItem> items) {
     final Map<DateTime, List<ItineraryItem>> grouped = {};
-    for (var item in items) {
-      final date = DateTime(item.date.year, item.date.month, item.date.day);
-      grouped.putIfAbsent(date, () => []).add(item);
+    for (final item in items) {
+      final date =
+          DateTime(item.dateTime.year, item.dateTime.month, item.dateTime.day);
+      if (grouped[date] == null) {
+        grouped[date] = [];
+      }
+      grouped[date]!.add(item);
     }
     return grouped;
   }
 }
 
-
+final List<ItineraryItem> _mockItinerary = [
+  // ... mock data ...
+];

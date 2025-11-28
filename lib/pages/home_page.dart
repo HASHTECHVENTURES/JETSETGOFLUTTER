@@ -1,3 +1,17 @@
+/// Home Page / Onboarding Screen
+/// 
+/// Initial landing page with 3-step onboarding flow:
+/// 1. Welcome screen: JETSET logo + "Travel Reimagined" + description
+/// 2. Features screen: 4 feature cards (AI Planning, Collaborate, Global Reach, Memories)
+/// 3. Login screen: Google/Apple sign-in options + "Start Your Journey" button
+/// 
+/// After onboarding, navigates to DashboardPage.
+/// 
+/// Features:
+/// - Smooth page transitions
+/// - Responsive design
+/// - Platform-specific styling
+
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -8,17 +22,34 @@ import '../theme/app_theme.dart';
 import '../utils/platform_utils.dart';
 import 'dashboard_page.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final isDesktop = PlatformUtils.isDesktopSize(context);
-    final isTablet = PlatformUtils.isTabletSize(context);
+  State<HomePage> createState() => _HomePageState();
+}
 
+class _HomePageState extends State<HomePage> {
+  int _currentStep = 0; // 0, 1, 2
+
+  void _nextStep() {
+    if (_currentStep < 2) {
+      setState(() => _currentStep++);
+    }
+  }
+
+  void _goToDashboard() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const DashboardPage()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) {
+      onPopInvokedWithResult: (didPop, result) {
         if (!didPop && PlatformUtils.isAndroid) {
           SystemNavigator.pop();
         }
@@ -34,33 +65,9 @@ class HomePage extends StatelessWidget {
             ),
           ),
           child: SafeArea(
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: isDesktop ? 1100 : double.infinity,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      const SizedBox(height: 32),
-                      _buildLogo(),
-                      const SizedBox(height: 56),
-                      _buildHeroText(isDesktop: isDesktop, isTablet: isTablet),
-                      const SizedBox(height: 24),
-                      _buildSubtitle(isDesktop: isDesktop),
-                      SizedBox(height: isDesktop ? 64 : 48),
-                      _buildFeatureGrid(isDesktop: isDesktop, isTablet: isTablet),
-                      SizedBox(height: isDesktop ? 64 : 48),
-                      _buildAuthSection(context, isDesktop: isDesktop),
-                      SizedBox(height: isDesktop ? 32 : 24),
-                      _buildFooterText(isDesktop: isDesktop),
-                      SizedBox(height: isDesktop ? 120 : 100),
-                    ],
-                  ),
-                ),
-              ),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 400),
+              child: _buildCurrentStep(),
             ),
           ),
         ),
@@ -68,9 +75,51 @@ class HomePage extends StatelessWidget {
     );
   }
 
+  Widget _buildCurrentStep() {
+    switch (_currentStep) {
+      case 0:
+        return _Step1Welcome(key: const ValueKey(0), onNext: _nextStep);
+      case 1:
+        return _Step2Features(key: const ValueKey(1), onNext: _nextStep);
+      case 2:
+        return _Step3Login(key: const ValueKey(2), onStart: _goToDashboard);
+      default:
+        return _Step1Welcome(key: const ValueKey(0), onNext: _nextStep);
+    }
+  }
+}
+
+// ==================== STEP 1: Welcome ====================
+class _Step1Welcome extends StatelessWidget {
+  final VoidCallback onNext;
+
+  const _Step1Welcome({super.key, required this.onNext});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDesktop = PlatformUtils.isDesktopSize(context);
+    final isTablet = PlatformUtils.isTabletSize(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        children: [
+          const SizedBox(height: 60),
+          _buildLogo(),
+          const Spacer(),
+          _buildHeroText(isDesktop: isDesktop, isTablet: isTablet),
+          const SizedBox(height: 24),
+          _buildSubtitle(isDesktop: isDesktop),
+          const Spacer(),
+          _buildNextButton(onNext, isDesktop),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
   Widget _buildLogo() {
-    return Align(
-      alignment: Alignment.topLeft,
+    return Center(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         decoration: BoxDecoration(
@@ -78,52 +127,26 @@ class HomePage extends StatelessWidget {
             colors: [Color(0xFFA855F7), Color(0xFF60A5FA)],
           ),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withOpacity(0.35), width: 2),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.25),
-              blurRadius: 20,
-              offset: const Offset(0, 6),
-            ),
-            BoxShadow(
-              color: Colors.white.withOpacity(0.3),
-              blurRadius: 12,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.35),
+            width: 2,
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'JETSET',
-              style: GoogleFonts.poppins(
-                fontSize: 26,
-                fontWeight: FontWeight.w900,
-                color: Colors.white,
-                letterSpacing: 2.5,
-                shadows: [
-                  Shadow(
-                    color: Colors.black.withOpacity(0.3),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        child: Text(
+          'JETSET',
+          style: GoogleFonts.poppins(
+            fontSize: 26,
+            fontWeight: FontWeight.w900,
+            color: Colors.white,
+            letterSpacing: 2.5,
+          ),
         ),
       ),
     );
   }
 
   Widget _buildHeroText({required bool isDesktop, required bool isTablet}) {
-    final double fontSize = isDesktop
-        ? 80
-        : isTablet
-            ? 72
-            : 60;
-
+    final double fontSize = isDesktop ? 80 : isTablet ? 72 : 56;
     return Text(
       'Travel\nReimagined',
       textAlign: TextAlign.center,
@@ -135,7 +158,7 @@ class HomePage extends StatelessWidget {
         letterSpacing: -1.2,
         shadows: [
           Shadow(
-            color: Colors.black.withOpacity(0.35),
+            color: Colors.black.withValues(alpha: 0.35),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -155,10 +178,10 @@ class HomePage extends StatelessWidget {
             vertical: 28,
           ),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.12),
+            color: Colors.white.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
-              color: Colors.white.withOpacity(0.25),
+              color: Colors.white.withValues(alpha: 0.25),
               width: 1.2,
             ),
           ),
@@ -166,18 +189,10 @@ class HomePage extends StatelessWidget {
             'Experience the future of travel planning with AI-powered insights, collaborative tools, and seamless journey management.',
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(
-              fontSize: isDesktop ? 20 : 18,
+              fontSize: isDesktop ? 20 : 17,
               color: Colors.white,
               height: 1.6,
-              letterSpacing: 0.3,
               fontWeight: FontWeight.w600,
-              shadows: [
-                Shadow(
-                  color: Colors.black.withOpacity(0.35),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
             ),
           ),
         ),
@@ -185,8 +200,84 @@ class HomePage extends StatelessWidget {
     );
   }
 
+  Widget _buildNextButton(VoidCallback onNext, bool isDesktop) {
+    return SizedBox(
+      width: isDesktop ? 300 : double.infinity,
+      height: 56,
+      child: ElevatedButton(
+        onPressed: onNext,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: AppTheme.primaryPurple,
+          elevation: 8,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'Next',
+              style: GoogleFonts.inter(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.arrow_forward, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ==================== STEP 2: Features ====================
+class _Step2Features extends StatelessWidget {
+  final VoidCallback onNext;
+
+  const _Step2Features({super.key, required this.onNext});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDesktop = PlatformUtils.isDesktopSize(context);
+    final isTablet = PlatformUtils.isTabletSize(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        children: [
+          const SizedBox(height: 32),
+          Text(
+            'Everything you need\nfor your journey',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              fontSize: isDesktop ? 40 : 32,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              height: 1.2,
+              shadows: [
+                Shadow(
+                  color: Colors.black.withValues(alpha: 0.4),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 32),
+          _buildFeatureGrid(isDesktop: isDesktop, isTablet: isTablet),
+          const Spacer(),
+          _buildNextButton(onNext, isDesktop),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
   Widget _buildFeatureGrid({required bool isDesktop, required bool isTablet}) {
-    final double aspectRatio = isDesktop ? 0.9 : (isTablet ? 0.85 : 0.8);
+    final double aspectRatio = isDesktop ? 1.0 : (isTablet ? 0.95 : 0.85);
 
     return GridView.count(
       crossAxisCount: isDesktop ? 4 : 2,
@@ -201,94 +292,26 @@ class HomePage extends StatelessWidget {
           title: 'AI Planning',
           description: 'Smart itineraries powered by AI',
           isDesktop: isDesktop,
-          isTablet: isTablet,
-        ),
-        _buildFeatureCard(
-          icon: Icons.public,
-          title: 'Global Reach',
-          description: 'Discover destinations worldwide',
-          isDesktop: isDesktop,
-          isTablet: isTablet,
         ),
         _buildFeatureCard(
           icon: Icons.people,
           title: 'Collaborate',
           description: 'Plan together in real-time',
           isDesktop: isDesktop,
-          isTablet: isTablet,
+        ),
+        _buildFeatureCard(
+          icon: Icons.public,
+          title: 'Global Reach',
+          description: 'Discover destinations worldwide',
+          isDesktop: isDesktop,
         ),
         _buildFeatureCard(
           icon: Icons.camera_alt,
           title: 'Memories',
           description: 'Capture and relive moments',
           isDesktop: isDesktop,
-          isTablet: isTablet,
         ),
       ],
-    );
-  }
-
-  Widget _buildAuthSection(BuildContext context, {required bool isDesktop}) {
-    return SizedBox(
-      width: isDesktop ? 520 : double.infinity,
-      child: Column(
-        children: [
-          _buildAuthButton(
-            context,
-            icon: Icons.g_mobiledata,
-            label: 'Continue with Google',
-            onPressed: () {},
-            isDesktop: isDesktop,
-            isGoogle: true,
-          ),
-          SizedBox(height: isDesktop ? 16 : 14),
-          _buildAuthButton(
-            context,
-            icon: Icons.apple,
-            label: 'Continue with Apple',
-            onPressed: () {},
-            isDesktop: isDesktop,
-            isApple: true,
-          ),
-          SizedBox(height: isDesktop ? 20 : 18),
-          Row(
-            children: [
-              const Expanded(
-                child: Divider(color: Colors.white54, thickness: 1),
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
-                child: Text(
-                  'or',
-                  style: GoogleFonts.inter(
-                    fontSize: isDesktop ? 14 : 13,
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const Expanded(
-                child: Divider(color: Colors.white54, thickness: 1),
-              ),
-            ],
-          ),
-          SizedBox(height: isDesktop ? 20 : 18),
-          _buildStartJourneyButton(context, isDesktop),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFooterText({required bool isDesktop}) {
-    return Text(
-      'No credit card required · Free to start · Join 50,000+ travelers',
-      textAlign: TextAlign.center,
-      style: GoogleFonts.inter(
-        fontSize: isDesktop ? 14 : 12,
-        color: Colors.white70,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.2,
-      ),
     );
   }
 
@@ -297,90 +320,54 @@ class HomePage extends StatelessWidget {
     required String title,
     required String description,
     required bool isDesktop,
-    required bool isTablet,
   }) {
-    final double titleFontSize = isDesktop ? 19 : (isTablet ? 18 : 17);
-    final double descriptionFontSize = isDesktop ? 15 : (isTablet ? 14 : 13);
-    final double verticalPadding = isDesktop ? 28 : (isTablet ? 24 : 20);
-    final double horizontalPadding = isDesktop ? 20 : 16;
-
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
         child: Container(
-          padding: EdgeInsets.symmetric(
-              vertical: verticalPadding, horizontal: horizontalPadding),
+          padding: EdgeInsets.all(isDesktop ? 24 : 16),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.25),
+            color: Colors.white.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: Colors.white.withOpacity(0.4),
+              color: Colors.white.withValues(alpha: 0.35),
               width: 1.5,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: LinearGradient(
                     colors: [
-                      AppTheme.primaryPurple.withOpacity(0.8),
-                      AppTheme.primaryBlue.withOpacity(0.8),
+                      AppTheme.primaryPurple.withValues(alpha: 0.85),
+                      AppTheme.primaryBlue.withValues(alpha: 0.85),
                     ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
-                child: Icon(
-                  icon,
-                  size: 32,
-                  color: Colors.white,
-                ),
+                child: Icon(icon, size: 28, color: Colors.white),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               Text(
                 title,
                 style: GoogleFonts.inter(
-                  fontSize: titleFontSize,
+                  fontSize: isDesktop ? 18 : 16,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
-                  letterSpacing: 0.2,
-                   shadows: [
-                    Shadow(
-                      color: Colors.black.withOpacity(0.35),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               Text(
                 description,
                 style: GoogleFonts.inter(
-                  fontSize: descriptionFontSize,
-                  color: Colors.white.withOpacity(0.8),
+                  fontSize: isDesktop ? 14 : 12,
+                  color: Colors.white.withValues(alpha: 0.85),
                   fontWeight: FontWeight.w500,
-                  height: 1.5,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -391,12 +378,175 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  Widget _buildAuthButton(
-    BuildContext context, {
-    required IconData icon,
+  Widget _buildNextButton(VoidCallback onNext, bool isDesktop) {
+    return SizedBox(
+      width: isDesktop ? 300 : double.infinity,
+      height: 56,
+      child: ElevatedButton(
+        onPressed: onNext,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: AppTheme.primaryPurple,
+          elevation: 8,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'Next',
+              style: GoogleFonts.inter(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.arrow_forward, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ==================== STEP 3: Login ====================
+class _Step3Login extends StatelessWidget {
+  final VoidCallback onStart;
+
+  const _Step3Login({super.key, required this.onStart});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDesktop = PlatformUtils.isDesktopSize(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        children: [
+          const Spacer(),
+          Text(
+            'Get Started',
+            style: GoogleFonts.inter(
+              fontSize: isDesktop ? 48 : 40,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              shadows: [
+                Shadow(
+                  color: Colors.black.withValues(alpha: 0.4),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Sign in to start planning your next adventure',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              fontSize: isDesktop ? 18 : 16,
+              color: Colors.white.withValues(alpha: 0.9),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 48),
+          SizedBox(
+            width: isDesktop ? 400 : double.infinity,
+            child: Column(
+              children: [
+                // Google Login
+                _buildAuthButton(
+                  label: 'Continue with Google',
+                  isGoogle: true,
+                  onPressed: () {
+                    // TODO: Implement Google login
+                  },
+                ),
+                const SizedBox(height: 14),
+                // Apple Login
+                _buildAuthButton(
+                  label: 'Continue with Apple',
+                  isApple: true,
+                  onPressed: () {
+                    // TODO: Implement Apple login
+                  },
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Divider(color: Colors.white54, thickness: 1),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        'or',
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          color: Colors.white70,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const Expanded(
+                      child: Divider(color: Colors.white54, thickness: 1),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                // Start Journey
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: onStart,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryPurple,
+                      foregroundColor: Colors.white,
+                      elevation: 8,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Start Your Journey',
+                          style: GoogleFonts.inter(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Icon(Icons.arrow_forward, size: 20),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          Text(
+            'No credit card required · Free to start',
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              color: Colors.white70,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAuthButton({
     required String label,
     required VoidCallback onPressed,
-    bool isDesktop = false,
     bool isGoogle = false,
     bool isApple = false,
   }) {
@@ -406,12 +556,9 @@ class HomePage extends StatelessWidget {
     if (isApple) {
       backgroundColor = Colors.black;
       textColor = Colors.white;
-    } else if (isGoogle) {
+    } else {
       backgroundColor = Colors.white;
       textColor = Colors.black87;
-    } else {
-      backgroundColor = Colors.white.withOpacity(0.9);
-      textColor = AppTheme.textPrimary;
     }
 
     return SizedBox(
@@ -440,21 +587,19 @@ class HomePage extends StatelessWidget {
                 width: 24,
               )
             else if (isApple)
-               SvgPicture.asset(
+              SvgPicture.asset(
                 'assets/icons/apple-logo.svg',
                 height: 24,
                 width: 24,
-                colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-              )
-            else
-              Icon(icon, size: 22),
+                colorFilter:
+                    const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+              ),
             const SizedBox(width: 12),
             Text(
               label,
               style: GoogleFonts.inter(
-                fontSize: isDesktop ? 17 : 16,
+                fontSize: 16,
                 fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
               ),
             ),
           ],
@@ -462,170 +607,4 @@ class HomePage extends StatelessWidget {
       ),
     );
   }
-
-  Widget _buildStartJourneyButton(
-    BuildContext context, [
-    bool isDesktop = false,
-  ]) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: ElevatedButton(
-        onPressed: () {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const DashboardPage()),
-          );
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: AppTheme.primaryPurple,
-          elevation: 8,
-          shadowColor: Colors.black.withValues(alpha: 0.4),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'Start Your Journey',
-              style: GoogleFonts.inter(
-                fontSize: isDesktop ? 17 : 16,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Icon(Icons.arrow_forward, size: 20),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// Custom Painters for Google and Apple logos
-class GoogleGShapePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..style = PaintingStyle.fill
-      ..color = const Color(0xFF4285F4);
-
-    // Draw the G shape
-    final path = Path()
-      ..moveTo(size.width * 0.6, size.height * 0.2)
-      ..lineTo(size.width * 0.3, size.height * 0.2)
-      ..arcToPoint(
-        Offset(size.width * 0.2, size.height * 0.5),
-        radius: Radius.circular(size.width * 0.1),
-        clockwise: false,
-      )
-      ..lineTo(size.width * 0.2, size.height * 0.5)
-      ..lineTo(size.width * 0.5, size.height * 0.5)
-      ..lineTo(size.width * 0.5, size.height * 0.4)
-      ..lineTo(size.width * 0.35, size.height * 0.4)
-      ..lineTo(size.width * 0.35, size.height * 0.3)
-      ..lineTo(size.width * 0.5, size.height * 0.3)
-      ..lineTo(size.width * 0.5, size.height * 0.2)
-      ..lineTo(size.width * 0.6, size.height * 0.2)
-      ..close();
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class AppleLogoPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..style = PaintingStyle.fill
-      ..color = Colors.white;
-
-    // Apple logo - main body
-    final bodyPath = Path()
-      ..moveTo(size.width * 0.5, size.height * 0.15)
-      ..cubicTo(
-        size.width * 0.4,
-        size.height * 0.15,
-        size.width * 0.3,
-        size.height * 0.25,
-        size.width * 0.3,
-        size.height * 0.4,
-      )
-      ..cubicTo(
-        size.width * 0.3,
-        size.height * 0.55,
-        size.width * 0.4,
-        size.height * 0.65,
-        size.width * 0.5,
-        size.height * 0.7,
-      )
-      ..cubicTo(
-        size.width * 0.6,
-        size.height * 0.65,
-        size.width * 0.7,
-        size.height * 0.55,
-        size.width * 0.7,
-        size.height * 0.4,
-      )
-      ..cubicTo(
-        size.width * 0.7,
-        size.height * 0.25,
-        size.width * 0.6,
-        size.height * 0.15,
-        size.width * 0.5,
-        size.height * 0.15,
-      )
-      ..close();
-
-    canvas.drawPath(bodyPath, paint);
-
-    // Apple leaf
-    final leafPath = Path()
-      ..moveTo(size.width * 0.5, size.height * 0.7)
-      ..cubicTo(
-        size.width * 0.48,
-        size.height * 0.72,
-        size.width * 0.45,
-        size.height * 0.78,
-        size.width * 0.45,
-        size.height * 0.85,
-      )
-      ..cubicTo(
-        size.width * 0.45,
-        size.height * 0.9,
-        size.width * 0.48,
-        size.height * 0.92,
-        size.width * 0.5,
-        size.height * 0.9,
-      )
-      ..cubicTo(
-        size.width * 0.52,
-        size.height * 0.92,
-        size.width * 0.55,
-        size.height * 0.9,
-        size.width * 0.55,
-        size.height * 0.85,
-      )
-      ..cubicTo(
-        size.width * 0.55,
-        size.height * 0.78,
-        size.width * 0.52,
-        size.height * 0.72,
-        size.width * 0.5,
-        size.height * 0.7,
-      )
-      ..close();
-
-    canvas.drawPath(leafPath, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

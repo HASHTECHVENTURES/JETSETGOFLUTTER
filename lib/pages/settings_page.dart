@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter/cupertino.dart';
 import '../theme/app_theme.dart';
-import '../providers/expense_provider.dart';
-import 'home_page.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -13,283 +10,408 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  // Notification Settings
   bool _tripReminders = true;
   bool _collaborationUpdates = true;
   bool _weatherAlerts = true;
   bool _expenseNotifications = false;
+
+  // Privacy Settings
+  String _profileVisibility = 'Friends Only';
+  String _tripVisibility = 'Public';
   bool _locationSharing = true;
-  String _profileVisibility = 'friends';
-  String _tripVisibility = 'public';
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA), // Light background
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: const Text('Settings'),
+        backgroundColor: Colors.white,
+        foregroundColor: AppTheme.textPrimary,
+        elevation: 0.5,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildSectionTitle('Notification Settings', Icons.notifications),
-            const SizedBox(height: 16),
-            _buildSettingsCard([
-              _buildToggleSetting(
-                'Trip Reminders',
-                'Get notified about upcoming trips and bookings',
-                _tripReminders,
-                (value) => setState(() => _tripReminders = value),
-              ),
-              _buildToggleSetting(
-                'Collaboration Updates',
-                'Notifications when someone shares or updates a trip',
-                _collaborationUpdates,
-                (value) => setState(() => _collaborationUpdates = value),
-              ),
-              _buildToggleSetting(
-                'Weather Alerts',
-                'Important weather updates for your destinations',
-                _weatherAlerts,
-                (value) => setState(() => _weatherAlerts = value),
-              ),
-              _buildToggleSetting(
-                'Expense Notifications',
-                'Updates about spending and budget alerts',
-                _expenseNotifications,
-                (value) => setState(() => _expenseNotifications = value),
-              ),
-            ]),
-            const SizedBox(height: 32),
-            _buildSectionTitle('Privacy Settings', Icons.lock),
-            const SizedBox(height: 16),
-            _buildSettingsCard([
-              _buildDropdownSetting(
-                'Profile Visibility',
-                _profileVisibility,
-                ['public', 'friends', 'private'],
-                (value) => setState(() => _profileVisibility = value!),
-              ),
-              _buildDropdownSetting(
-                'Trip Visibility',
-                _tripVisibility,
-                ['public', 'friends', 'private'],
-                (value) => setState(() => _tripVisibility = value!),
-              ),
-              _buildToggleSetting(
-                'Location Sharing',
-                'Allow others to see your current location',
-                _locationSharing,
-                (value) => setState(() => _locationSharing = value),
-              ),
-            ]),
-            const SizedBox(height: 32),
-            _buildSectionTitle('Travel Integrations', Icons.bolt),
-            const SizedBox(height: 16),
-            _buildSettingsCard([
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'Connect your travel apps to automatically import bookings and boarding passes.',
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-              ),
-              const Divider(),
-              ListTile(
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0066CC),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(Icons.flight, color: Colors.white),
-                ),
-                title: const Text('Delta Airlines'),
-                subtitle: const Text('Auto-sync enabled'),
-                trailing: const Icon(Icons.check, color: Colors.green),
-              ),
-              ListTile(
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF003580),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(Icons.hotel, color: Colors.white),
-                ),
-                title: const Text('Booking.com'),
-                subtitle: const Text('Last sync: 2 hours ago'),
-                trailing: const Icon(Icons.check, color: Colors.green),
-              ),
-              ListTile(
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF8000),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(Icons.travel_explore, color: Colors.white),
-                ),
-                title: const Text('Expedia'),
-                subtitle: const Text('Last sync: 1 day ago'),
-                trailing: const Icon(Icons.check, color: Colors.green),
-              ),
-            ]),
-            const SizedBox(height: 32),
-            _buildSectionTitle('Account Actions', Icons.settings),
-            const SizedBox(height: 16),
-            _buildSettingsCard([
-              ListTile(
-                title: const Text('Export My Data'),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () {},
-              ),
-              ListTile(
-                title: Text(
-                  'Deactivate Account',
-                  style: GoogleFonts.inter(color: Colors.orange),
-                ),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () {},
-              ),
-              ListTile(
-                title: Text(
-                  'Delete Account',
-                  style: GoogleFonts.inter(color: Colors.red),
-                ),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () {},
-              ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.logout, color: Colors.red),
-                title: Text(
-                  'Logout',
-                  style: GoogleFonts.inter(
-                    color: Colors.red,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                onTap: () => _handleLogout(context),
-              ),
-            ]),
-          ],
-        ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          _buildNotificationSettings(),
+          const SizedBox(height: 24),
+          _buildPrivacySettings(),
+          const SizedBox(height: 24),
+          _buildTravelIntegrations(),
+          const SizedBox(height: 24),
+          _buildAccountActions(),
+          const SizedBox(height: 32),
+        ],
       ),
     );
   }
 
-  Widget _buildSectionTitle(String title, IconData icon) {
-    return Row(
+  Widget _buildNotificationSettings() {
+    return _buildSectionContainer(
+      title: 'Notification Settings',
+      icon: Icons.notifications_none_outlined,
       children: [
-        Icon(icon, size: 20),
-        const SizedBox(width: 12),
-        Text(
-          title,
-          style: GoogleFonts.inter(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: AppTheme.textPrimary,
+        _buildSwitchRow(
+            'Trip Reminders',
+            'Get notified about upcoming trips and bookings',
+            _tripReminders,
+            (v) => setState(() => _tripReminders = v)),
+        const SizedBox(height: 20),
+        _buildSwitchRow(
+            'Collaboration Updates',
+            'Notifications when someone shares or updates a trip',
+            _collaborationUpdates,
+            (v) => setState(() => _collaborationUpdates = v)),
+        const SizedBox(height: 20),
+        _buildSwitchRow(
+            'Weather Alerts',
+            'Important weather updates for your destinations',
+            _weatherAlerts,
+            (v) => setState(() => _weatherAlerts = v)),
+        const SizedBox(height: 20),
+        _buildSwitchRow(
+            'Expense Notifications',
+            'Updates about spending and budget alerts',
+            _expenseNotifications,
+            (v) => setState(() => _expenseNotifications = v)),
+      ],
+    );
+  }
+
+  Widget _buildPrivacySettings() {
+    return _buildSectionContainer(
+      title: 'Privacy Settings',
+      icon: Icons.shield_outlined,
+      children: [
+        _buildDropdownRow(
+            'Profile Visibility',
+            _profileVisibility,
+            ['Public', 'Friends Only', 'Private'],
+            (v) => setState(() => _profileVisibility = v!)),
+        const SizedBox(height: 20),
+        _buildDropdownRow(
+            'Trip Visibility',
+            _tripVisibility,
+            ['Public', 'Friends Only', 'Private'],
+            (v) => setState(() => _tripVisibility = v!)),
+        const SizedBox(height: 20),
+        _buildSwitchRow(
+            'Location Sharing',
+            'Allow others to see your current location',
+            _locationSharing,
+            (v) => setState(() => _locationSharing = v)),
+      ],
+    );
+  }
+
+  Widget _buildTravelIntegrations() {
+    return _buildSectionContainer(
+      title: 'Travel Integrations',
+      icon: Icons.link,
+      subtitle:
+          'Connect your travel apps to automatically import bookings and boarding passes',
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F3F9), // Lighter container background
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Connected Apps',
+                      style: TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500)),
+                  Text('3 of 12 connected',
+                      style: TextStyle(
+                          color: AppTheme.textSecondary, fontSize: 12)),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _buildConnectedAppItem('Delta Airlines', 'Auto-sync enabled',
+                  Icons.flight, Colors.blue, true),
+              const SizedBox(height: 12),
+              _buildConnectedAppItem('Booking.com', 'Last sync: 2 hours ago',
+                  Icons.hotel, Colors.blueAccent, true),
+              const SizedBox(height: 12),
+              _buildConnectedAppItem('Expedia', 'Last sync: 1 day ago',
+                  Icons.local_offer, Colors.orange, true),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: () {},
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Manage Integrations'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor:
+                      AppTheme.primaryPurple.withValues(alpha: 0.1),
+                  foregroundColor: AppTheme.primaryPurple,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30)),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () {},
+                icon: const Icon(Icons.upload_file, size: 18),
+                label: const Text('Scan Boarding Pass'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.primaryPurple,
+                  side: BorderSide(
+                      color: AppTheme.primaryPurple.withValues(alpha: 0.5)),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30)),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: Text(
+            'Connect airlines, booking platforms, and transportation apps for seamless travel planning',
+            style: TextStyle(color: AppTheme.textSecondary, fontSize: 10),
+            textAlign: TextAlign.center,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildSettingsCard(List<Widget> children) {
+  Widget _buildAccountActions() {
     return Container(
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Column(children: children),
-    );
-  }
-
-  Widget _buildToggleSetting(
-    String title,
-    String description,
-    bool value,
-    ValueChanged<bool> onChanged,
-  ) {
-    return ListTile(
-      title: Text(title),
-      subtitle: Text(description),
-      trailing: Switch(
-        value: value,
-        onChanged: onChanged,
-        activeColor: AppTheme.primaryPurple,
-      ),
-    );
-  }
-
-  Widget _buildDropdownSetting(
-    String title,
-    String value,
-    List<String> options,
-    ValueChanged<String?> onChanged,
-  ) {
-    return ListTile(
-      title: Text(title),
-      trailing: DropdownButton<String>(
-        value: value,
-        items: options.map((option) {
-          return DropdownMenuItem(
-            value: option,
-            child: Text(option[0].toUpperCase() + option.substring(1)),
-          );
-        }).toList(),
-        onChanged: onChanged,
-      ),
-    );
-  }
-
-  void _handleLogout(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Are you sure you want to logout?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.settings_outlined,
+                  color: AppTheme.textSecondary, size: 20),
+              const SizedBox(width: 8),
+              const Text(
+                'Account Actions',
+                style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                '/',
-                (route) => false,
-              );
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const HomePage()),
-              );
-            },
-            child: const Text('Logout'),
+          const SizedBox(height: 20),
+          _buildActionButton(
+              'Export My Data', Colors.grey.shade100, AppTheme.textPrimary),
+          const SizedBox(height: 12),
+          _buildActionButton('Deactivate Account',
+              Colors.orange.withValues(alpha: 0.1), Colors.orange.shade800),
+          const SizedBox(height: 12),
+          _buildActionButton(
+              'Delete Account', Colors.red.withValues(alpha: 0.1), Colors.red),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionContainer({
+    required String title,
+    required IconData icon,
+    String? subtitle,
+    required List<Widget> children,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
           ),
         ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: AppTheme.textSecondary, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 8),
+            Text(subtitle,
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+          ],
+          const SizedBox(height: 24),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSwitchRow(
+      String title, String subtitle, bool value, Function(bool) onChanged) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title,
+                  style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500)),
+              const SizedBox(height: 4),
+              Text(subtitle,
+                  style:
+                      TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+            ],
+          ),
+        ),
+        CupertinoSwitch(
+          value: value,
+          onChanged: onChanged,
+          activeColor: AppTheme.primaryPurple,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDropdownRow(String title, String value, List<String> items,
+      Function(String?) onChanged) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title,
+            style: const TextStyle(
+                color: AppTheme.textPrimary,
+                fontSize: 12,
+                fontWeight: FontWeight.w500)),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: value,
+              isExpanded: true,
+              dropdownColor: Colors.white,
+              style: const TextStyle(color: AppTheme.textPrimary),
+              icon: const Icon(Icons.keyboard_arrow_down,
+                  color: AppTheme.textSecondary),
+              items: items.map((String item) {
+                return DropdownMenuItem<String>(
+                  value: item,
+                  child: Text(item),
+                );
+              }).toList(),
+              onChanged: onChanged,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildConnectedAppItem(String name, String status, IconData icon,
+      Color iconColor, bool isConnected) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: iconColor.withValues(alpha: 0.1),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: iconColor, size: 16),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(name,
+                      style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500)),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.check_circle, color: Colors.green, size: 14),
+                ],
+              ),
+              Text(status,
+                  style:
+                      TextStyle(color: AppTheme.textSecondary, fontSize: 10)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionButton(String text, Color bgColor, Color textColor) {
+    return SizedBox(
+      width: double.infinity,
+      child: TextButton(
+        onPressed: () {},
+        style: TextButton.styleFrom(
+          backgroundColor: bgColor,
+          foregroundColor: textColor,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        ),
+        child: Text(text, style: const TextStyle(fontWeight: FontWeight.w500)),
       ),
     );
   }
 }
-

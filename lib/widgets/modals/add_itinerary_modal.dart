@@ -20,11 +20,25 @@ class _AddItineraryModalState extends State<AddItineraryModal> {
   final _descriptionController = TextEditingController();
   final _locationController = TextEditingController();
   final _timeController = TextEditingController();
+  final _notesController = TextEditingController();
   DateTime? _selectedDate;
   DateTime? _tripStartDate;
   DateTime? _tripEndDate;
   bool _loading = false;
   bool _addAnother = false;
+  String _selectedCategory = 'Activity';
+  String _selectedType = 'activity';
+
+  final List<Map<String, dynamic>> _itineraryTypes = [
+    {'value': 'flight', 'label': 'Flight', 'icon': Icons.flight},
+    {'value': 'hotel', 'label': 'Hotel', 'icon': Icons.hotel},
+    {'value': 'transport', 'label': 'Transport', 'icon': Icons.directions_car},
+    {'value': 'food', 'label': 'Food & Dining', 'icon': Icons.restaurant},
+    {'value': 'activity', 'label': 'Activity', 'icon': Icons.local_activity},
+    {'value': 'sightseeing', 'label': 'Sightseeing', 'icon': Icons.photo_camera},
+    {'value': 'shopping', 'label': 'Shopping', 'icon': Icons.shopping_bag},
+    {'value': 'other', 'label': 'Other', 'icon': Icons.more_horiz},
+  ];
 
   @override
   void didChangeDependencies() {
@@ -56,6 +70,7 @@ class _AddItineraryModalState extends State<AddItineraryModal> {
     _descriptionController.dispose();
     _locationController.dispose();
     _timeController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
@@ -80,7 +95,8 @@ class _AddItineraryModalState extends State<AddItineraryModal> {
     );
     if (picked != null) {
       setState(() {
-        _timeController.text = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+        _timeController.text =
+            '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
       });
     }
   }
@@ -93,43 +109,66 @@ class _AddItineraryModalState extends State<AddItineraryModal> {
       );
       return;
     }
-    
+
     setState(() => _loading = true);
 
     final provider = Provider.of<TripProvider>(context, listen: false);
-    
+
     await Future.delayed(const Duration(milliseconds: 500));
 
-    provider.addItineraryItem(
-      ItineraryItem(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        tripId: widget.tripId,
-        title: _titleController.text.trim(),
-        description: _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim(),
-        date: _selectedDate!,
-        time: _timeController.text.trim().isEmpty ? null : _timeController.text.trim(),
-        location: _locationController.text.trim().isEmpty ? null : _locationController.text.trim(),
-      ),
+    if (_selectedDate == null) {
+      setState(() => _loading = false);
+      return;
+    }
+
+    // Combine selected date with optional time (defaults to 09:00 if no time set)
+    final baseDate = _selectedDate!;
+    TimeOfDay timeOfDay;
+    if (_timeController.text.isNotEmpty) {
+      final parts = _timeController.text.split(':');
+      final hour = int.tryParse(parts[0]) ?? 9;
+      final minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
+      timeOfDay = TimeOfDay(hour: hour, minute: minute);
+    } else {
+      timeOfDay = const TimeOfDay(hour: 9, minute: 0);
+    }
+    final dateTime = DateTime(
+      baseDate.year,
+      baseDate.month,
+      baseDate.day,
+      timeOfDay.hour,
+      timeOfDay.minute,
     );
 
+    final newItem = ItineraryItem(
+      id: DateTime.now().toString(),
+      tripId: widget.tripId,
+      title: _titleController.text,
+      description: _descriptionController.text,
+      dateTime: dateTime,
+      location: _locationController.text,
+      category: _selectedCategory,
+      type: _selectedType,
+      time: _timeController.text.isNotEmpty ? _timeController.text : null,
+      notes: _notesController.text.isNotEmpty ? _notesController.text : null,
+    );
+
+    provider.addItineraryItem(newItem);
+    if (!mounted) return;
+
     setState(() => _loading = false);
-    
-    if (addAnother) {
-      // Clear form but keep the date
+
+    if (!addAnother) {
+      Navigator.of(context).pop();
+    } else {
       _titleController.clear();
       _descriptionController.clear();
       _locationController.clear();
+      _notesController.clear();
       _timeController.clear();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Item added! Add another activity...')),
+        const SnackBar(content: Text('Item added. You can add another.')),
       );
-    } else {
-      if (mounted) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Itinerary item added successfully!')),
-        );
-      }
     }
   }
 
@@ -199,7 +238,8 @@ class _AddItineraryModalState extends State<AddItineraryModal> {
                       decoration: InputDecoration(
                         labelText: 'Date *',
                         suffixIcon: const Icon(Icons.calendar_today),
-                        helperText: _tripStartDate != null && _tripEndDate != null
+                        helperText: _tripStartDate != null &&
+                                _tripEndDate != null
                             ? 'Trip: ${_tripStartDate!.day}/${_tripStartDate!.month}/${_tripStartDate!.year} - ${_tripEndDate!.day}/${_tripEndDate!.month}/${_tripEndDate!.year}'
                             : null,
                       ),
@@ -219,7 +259,9 @@ class _AddItineraryModalState extends State<AddItineraryModal> {
                         suffixIcon: Icon(Icons.access_time),
                       ),
                       child: Text(
-                        _timeController.text.isEmpty ? 'Select time' : _timeController.text,
+                        _timeController.text.isEmpty
+                            ? 'Select time'
+                            : _timeController.text,
                       ),
                     ),
                   ),
@@ -230,6 +272,83 @@ class _AddItineraryModalState extends State<AddItineraryModal> {
                       labelText: 'Location (Optional)',
                       hintText: 'e.g., Colosseum, Rome',
                     ),
+                  ),
+                  const SizedBox(height: 20),
+                  // Itinerary Type Selector
+                  Text(
+                    'Type',
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _itineraryTypes.map((type) {
+                      final isSelected = _selectedType == type['value'];
+                      return GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _selectedType = type['value'];
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppTheme.primaryPurple.withValues(alpha: 0.1)
+                                : Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppTheme.primaryPurple
+                                  : Colors.grey.shade300,
+                              width: isSelected ? 2 : 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                type['icon'] as IconData,
+                                size: 18,
+                                color: isSelected
+                                    ? AppTheme.primaryPurple
+                                    : AppTheme.textSecondary,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                type['label'] as String,
+                                style: GoogleFonts.inter(
+                                  fontSize: 13,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? AppTheme.primaryPurple
+                                      : AppTheme.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 20),
+                  TextFormField(
+                    controller: _notesController,
+                    decoration: const InputDecoration(
+                      labelText: 'Notes (Optional)',
+                      hintText: 'Add any additional notes...',
+                    ),
+                    maxLines: 2,
                   ),
                   const SizedBox(height: 20),
                   Row(
@@ -250,7 +369,8 @@ class _AddItineraryModalState extends State<AddItineraryModal> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: _loading ? null : () => Navigator.pop(context),
+                          onPressed:
+                              _loading ? null : () => Navigator.pop(context),
                           child: const Text('Cancel'),
                         ),
                       ),
@@ -258,7 +378,9 @@ class _AddItineraryModalState extends State<AddItineraryModal> {
                       Expanded(
                         flex: 2,
                         child: ElevatedButton(
-                          onPressed: _loading ? null : () => _submit(addAnother: _addAnother),
+                          onPressed: _loading
+                              ? null
+                              : () => _submit(addAnother: _addAnother),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.primaryPurple,
                             foregroundColor: Colors.white,
@@ -269,10 +391,12 @@ class _AddItineraryModalState extends State<AddItineraryModal> {
                                   width: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white),
                                   ),
                                 )
-                              : Text(_addAnother ? 'Add & Continue' : 'Add Item'),
+                              : Text(
+                                  _addAnother ? 'Add & Continue' : 'Add Item'),
                         ),
                       ),
                     ],
@@ -286,4 +410,3 @@ class _AddItineraryModalState extends State<AddItineraryModal> {
     );
   }
 }
-

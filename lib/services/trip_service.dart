@@ -21,7 +21,8 @@ class TripService {
   static List<Trip> getUpcomingTrips(List<Trip> trips) {
     final now = DateTime.now();
     return trips
-        .where((trip) => trip.startDate.isAfter(now.subtract(const Duration(days: 1))))
+        .where((trip) =>
+            trip.startDate.isAfter(now.subtract(const Duration(days: 1))))
         .toList()
       ..sort((a, b) => a.startDate.compareTo(b.startDate));
   }
@@ -30,7 +31,8 @@ class TripService {
   static List<Trip> getPastTrips(List<Trip> trips) {
     final now = DateTime.now();
     return trips
-        .where((trip) => trip.endDate.isBefore(now.subtract(const Duration(days: 1))))
+        .where((trip) =>
+            trip.endDate.isBefore(now.subtract(const Duration(days: 1))))
         .toList()
       ..sort((a, b) => b.endDate.compareTo(a.endDate));
   }
@@ -53,5 +55,3 @@ class TripService {
         now.isBefore(trip.endDate.add(const Duration(days: 1)));
   }
 }
-
-

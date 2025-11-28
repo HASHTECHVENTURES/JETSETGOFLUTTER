@@ -21,7 +21,8 @@ class ExpenseService {
   }
 
   /// Filters expenses by trip
-  static List<Expense> getExpensesForTrip(List<Expense> expenses, String tripId) {
+  static List<Expense> getExpensesForTrip(
+      List<Expense> expenses, String tripId) {
     return expenses.where((e) => e.tripId == tripId).toList()
       ..sort((a, b) => b.date.compareTo(a.date));
   }
@@ -45,7 +46,8 @@ class ExpenseService {
   }
 
   /// Gets expenses by category
-  static List<Expense> getExpensesByCategory(List<Expense> expenses, String category) {
+  static List<Expense> getExpensesByCategory(
+      List<Expense> expenses, String category) {
     return expenses.where((e) => e.category == category).toList()
       ..sort((a, b) => b.date.compareTo(a.date));
   }
@@ -61,7 +63,8 @@ class ExpenseService {
   static Map<String, double> getCategoryTotals(List<Expense> expenses) {
     final Map<String, double> totals = {};
     for (var expense in expenses) {
-      totals[expense.category] = (totals[expense.category] ?? 0.0) + expense.amount;
+      totals[expense.category] =
+          (totals[expense.category] ?? 0.0) + expense.amount;
     }
     return totals;
   }
@@ -73,4 +76,3 @@ class ExpenseService {
     return percent > 100 ? 100.0 : percent;
   }
 }
-

@@ -35,8 +35,10 @@ class _CreateTripModalState extends State<CreateTripModal> {
     final picked = await showDatePicker(
       context: context,
       initialDate: DateTime.now(),
-      firstDate: DateTime.now().subtract(const Duration(days: 365 * 5)), // Allow past 5 years
-      lastDate: DateTime.now().add(const Duration(days: 365 * 2)), // Allow future 2 years
+      firstDate: DateTime.now()
+          .subtract(const Duration(days: 365 * 5)), // Allow past 5 years
+      lastDate: DateTime.now()
+          .add(const Duration(days: 365 * 2)), // Allow future 2 years
     );
     if (picked != null) {
       setState(() {
@@ -52,7 +54,7 @@ class _CreateTripModalState extends State<CreateTripModal> {
   Future<void> _submit() async {
     // Prevent duplicate submissions
     if (_loading) return;
-    
+
     if (!_formKey.currentState!.validate()) return;
     if (_startDate == null || _endDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -64,42 +66,44 @@ class _CreateTripModalState extends State<CreateTripModal> {
     setState(() => _loading = true);
 
     final provider = Provider.of<TripProvider>(context, listen: false);
-    
+
     // Check for duplicate trips (same name and dates)
     final tripName = _nameController.text.trim();
     final hasDuplicate = provider.trips.any(
-      (t) => t.name.toLowerCase() == tripName.toLowerCase() &&
-             t.startDate == _startDate &&
-             t.endDate == _endDate,
+      (t) =>
+          t.name.toLowerCase() == tripName.toLowerCase() &&
+          t.startDate == _startDate &&
+          t.endDate == _endDate,
     );
-    
+
     if (hasDuplicate) {
       setState(() => _loading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('A trip with the same name and dates already exists!'),
+            content:
+                Text('A trip with the same name and dates already exists!'),
             backgroundColor: Colors.red,
           ),
         );
       }
       return;
     }
-    
+
     // Simulate API call
     await Future.delayed(const Duration(seconds: 1));
 
     final budget = double.tryParse(_budgetController.text) ?? 0.0;
-    
+
     final trip = Trip(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        name: tripName,
-        destination: _destinationController.text.trim(),
-        startDate: _startDate!,
-        endDate: _endDate!,
-        budget: budget,
-      );
-    
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      name: tripName,
+      destination: _destinationController.text.trim(),
+      startDate: _startDate!,
+      endDate: _endDate!,
+      budget: budget,
+    );
+
     provider.addTrip(trip);
 
     setState(() => _loading = false);
@@ -254,7 +258,8 @@ class _CreateTripModalState extends State<CreateTripModal> {
                                   width: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white),
                                   ),
                                 )
                               : const Text('Create Trip'),
@@ -271,5 +276,3 @@ class _CreateTripModalState extends State<CreateTripModal> {
     );
   }
 }
-
-
